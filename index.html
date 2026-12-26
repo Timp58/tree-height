@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tree Height Calculator</title>
+    <title>Tree Height Clinometer</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -11,27 +11,48 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh;
             margin: 0;
+            padding: 16px;
+            box-sizing: border-box;
         }
         .card {
             background: white;
-            padding: 25px;
+            padding: 24px;
             border-radius: 16px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            width: 85%;
-            max-width: 350px;
+            width: 100%;
+            max-width: 360px;
         }
         h2 {
             margin-top: 0;
             color: #2e7d32;
             text-align: center;
         }
+        .sensor-box {
+            background: #e8f5e9;
+            border: 2px solid #a5d6a7;
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        .live-angle {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1b5e20;
+            margin: 4px 0;
+        }
+        .sensor-status {
+            font-size: 12px;
+            color: #555;
+        }
         label {
             display: block;
-            margin-top: 15px;
+            margin-top: 14px;
             font-weight: 600;
             color: #333;
+            font-size: 14px;
         }
         input {
             width: 100%;
@@ -42,23 +63,36 @@
             font-size: 16px;
             box-sizing: border-box;
         }
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
         button {
             width: 100%;
-            padding: 14px;
-            margin-top: 20px;
-            background-color: #2e7d32;
-            color: white;
+            padding: 13px;
             border: none;
             border-radius: 8px;
-            font-size: 18px;
+            font-size: 16px;
             font-weight: bold;
             cursor: pointer;
         }
-        button:active {
-            background-color: #1b5e20;
+        .btn-sensor {
+            background-color: #1565c0;
+            color: white;
+        }
+        .btn-lock {
+            background-color: #ef6c00;
+            color: white;
+        }
+        .btn-calc {
+            margin-top: 18px;
+            background-color: #2e7d32;
+            color: white;
+            font-size: 18px;
         }
         .result {
-            margin-top: 20px;
+            margin-top: 18px;
             padding: 15px;
             background-color: #e8f5e9;
             border-radius: 8px;
@@ -73,23 +107,92 @@
 <body>
 
 <div class="card">
-    <h2>🌲 Tree Height</h2>
-    
-    <label for="distance">Distance to Tree (m or ft)</label>
-    <input type="number" id="distance" placeholder="e.g. 20" step="any">
+    <h2>🌲 Tree Clinometer</h2>
+
+    <div class="sensor-box">
+        <div class="sensor-status" id="sensorStatus">Tap "Start Sensor" and sight along phone edge</div>
+        <div class="live-angle" id="liveAngle">--°</div>
+        <div class="btn-row">
+            <button type="button" class="btn-sensor" onclick="startSensor()">Start Sensor</button>
+            <button type="button" class="btn-lock" id="lockBtn" onclick="toggleLock()">Lock Angle</button>
+        </div>
+    </div>
 
     <label for="angle">Angle to Top (degrees)</label>
-    <input type="number" id="angle" placeholder="e.g. 35" step="any">
+    <input type="number" id="angle" placeholder="Auto-filled or type manually" step="any">
+
+    <label for="distance">Distance to Tree (m or ft)</label>
+    <input type="number" id="distance" placeholder="e.g. 20" step="any">
 
     <label for="eyeHeight">Eye Height (optional, same unit)</label>
     <input type="number" id="eyeHeight" placeholder="e.g. 1.7" value="0" step="any">
 
-    <button onclick="calculateHeight()">Calculate Height</button>
+    <button type="button" class="btn-calc" onclick="calculateHeight()">Calculate Height</button>
 
     <div class="result" id="result"></div>
 </div>
 
 <script>
+    let isLocked = false;
+    let currentElevation = null;
+    let sensorActive = false;
+
+    function handleOrientation(event) {
+        if (event.beta === null) {
+            document.getElementById('sensorStatus').innerText =
+                "Sensor unavailable (requires HTTPS link, not local file)";
+            return;
+        }
+
+        // Portrait upright: beta = 90 deg is level (0 deg elevation).
+        // Tilting top edge back toward you increases beta above 90 deg.
+        const elevation = event.beta - 90;
+        currentElevation = Math.max(0, Math.min(89.9, elevation));
+
+        document.getElementById('liveAngle').innerText = currentElevation.toFixed(1) + "°";
+
+        if (!isLocked) {
+            document.getElementById('angle').value = currentElevation.toFixed(1);
+        }
+    }
+
+    async function startSensor() {
+        if (typeof DeviceOrientationEvent !== 'undefined' &&
+            typeof DeviceOrientationEvent.requestPermission === 'function') {
+            try {
+                const permission = await DeviceOrientationEvent.requestPermission();
+                if (permission !== 'granted') {
+                    alert("Motion sensor permission denied.");
+                    return;
+                }
+            } catch (err) {
+                alert("Could not request sensor permission: " + err);
+                return;
+            }
+        }
+
+        if (!sensorActive) {
+            window.addEventListener('deviceorientation', handleOrientation);
+            sensorActive = true;
+            document.getElementById('sensorStatus').innerText =
+                "Point top edge of phone at tree top, then tap Lock";
+        }
+    }
+
+    function toggleLock() {
+        isLocked = !isLocked;
+        const btn = document.getElementById('lockBtn');
+        if (isLocked) {
+            btn.innerText = "Unlock";
+            btn.style.backgroundColor = "#555";
+            document.getElementById('sensorStatus').innerText = "Angle locked!";
+        } else {
+            btn.innerText = "Lock Angle";
+            btn.style.backgroundColor = "#ef6c00";
+            document.getElementById('sensorStatus').innerText = "Live tracking active";
+        }
+    }
+
     function calculateHeight() {
         const distance = parseFloat(document.getElementById('distance').value);
         const angle = parseFloat(document.getElementById('angle').value);
@@ -100,13 +203,12 @@
             return;
         }
 
-        // Convert degrees to radians because JavaScript's Math.tan() uses radians
         const radians = angle * (Math.PI / 180);
         const height = (distance * Math.tan(radians)) + eyeHeight;
 
         const resultDiv = document.getElementById('result');
         resultDiv.style.display = 'block';
-        resultDiv.innerText = `Height: ${height.toFixed(2)}`;
+        resultDiv.innerText = `Tree Height: ${height.toFixed(2)}`;
     }
 </script>
 
