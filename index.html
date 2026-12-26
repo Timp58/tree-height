@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tree Height Calculator</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            width: 85%;
+            max-width: 350px;
+        }
+        h2 {
+            margin-top: 0;
+            color: #2e7d32;
+            text-align: center;
+        }
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: 600;
+            color: #333;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 20px;
+            background-color: #2e7d32;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:active {
+            background-color: #1b5e20;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e8f5e9;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: #1b5e20;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>🌲 Tree Height</h2>
+    
+    <label for="distance">Distance to Tree (m or ft)</label>
+    <input type="number" id="distance" placeholder="e.g. 20" step="any">
+
+    <label for="angle">Angle to Top (degrees)</label>
+    <input type="number" id="angle" placeholder="e.g. 35" step="any">
+
+    <label for="eyeHeight">Eye Height (optional, same unit)</label>
+    <input type="number" id="eyeHeight" placeholder="e.g. 1.7" value="0" step="any">
+
+    <button onclick="calculateHeight()">Calculate Height</button>
+
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+    function calculateHeight() {
+        const distance = parseFloat(document.getElementById('distance').value);
+        const angle = parseFloat(document.getElementById('angle').value);
+        const eyeHeight = parseFloat(document.getElementById('eyeHeight').value) || 0;
+
+        if (isNaN(distance) || isNaN(angle)) {
+            alert("Please enter valid numbers for distance and angle.");
+            return;
+        }
+
+        // Convert degrees to radians because JavaScript's Math.tan() uses radians
+        const radians = angle * (Math.PI / 180);
+        const height = (distance * Math.tan(radians)) + eyeHeight;
+
+        const resultDiv = document.getElementById('result');
+        resultDiv.style.display = 'block';
+        resultDiv.innerText = `Height: ${height.toFixed(2)}`;
+    }
+</script>
+
+</body>
+</html>
